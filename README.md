@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-NORMALIZED_GINI%200.27887-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-NORMALIZED_GINI%200.27923-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/porto-seguro-safe-driver-prediction)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/porto-seguro-safe-driver-prediction)
@@ -37,8 +37,8 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Target Variable (`y`)** | `target` (`binary_classification`) |
 | **Evaluation KPI** | `NORMALIZED_GINI` (Higher is better) |
 | **Baseline 5-Fold OOF Score** | `0.25403` |
-| **Champion 5-Fold OOF Score** | **`0.27887`** (`+0.02484` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.00748` across `5` strict folds |
+| **Champion 5-Fold OOF Score** | **`0.27923`** (`+0.02521` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.00794` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,9 +49,10 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CatBoost Symmetric** (`catboost`) | `0.27852 ± 0.00728` | `66664.5 ms` | `1492.29 ms` | `77.2%` | `Best Solo Accuracy` |
-| **Multi-Seed Bagged GBDT** (`multiseed_bag`) | `0.27206 ± 0.00853` | `82986.0 ms` | `2089.04 ms` | `22.4%` | `Active Ensemble Member` |
-| **Optuna LightGBM** (`lgbm`) | `0.26801 ± 0.01118` | `10678.1 ms` | `708.24 ms` | `0.4%` | `Fastest Low-Latency` |
+| **CatBoost Symmetric** (`catboost`) | `0.27852 ± 0.00728` | `66664.5 ms` | `1516.63 ms` | `70.4%` | `Best Solo Accuracy` |
+| **Multi-Seed Bagged GBDT** (`multiseed_bag`) | `0.27206 ± 0.00853` | `82986.0 ms` | `2147.99 ms` | `19.3%` | `Active Ensemble Member` |
+| **Optuna LightGBM** (`lgbm`) | `0.26801 ± 0.01118` | `10678.1 ms` | `731.52 ms` | `0.5%` | `Fastest Low-Latency` |
+| **Swap-Noise DAE + Supervised MLP** (`dae_mlp`) | `0.23899 ± 0.01997` | `102586.5 ms` | `832.16 ms` | `9.8%` | `Active Ensemble Member` |
 
 ---
 
@@ -64,6 +65,7 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 | **Gen 0** | `scaffold` | Baseline initialization | `0.25403` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
 | **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned` | `0.26756` | `+0.01353` | [Reference Blueprint `porto_seguro_safe_driver_gold`] Porto Seguro Safe Driver — Sentinel (-1->NaN) + Swap-Noise DAE + GBDT Normalized Gini Ensemble |
 | **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `multiseed_gbdt_bag` | `0.27887` | `+0.01131` | [Improve Reference `porto_seguro_safe_driver_gold`] Combine LightGBM, CatBoost, and multi-seed bagged GBDT over noise-pruned OOF-encoded insurance... |
+| **Gen 3** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `multiseed_gbdt_bag`, `dae_mlp_head` | `0.27923` | `+0.00036` | [Improve Reference `porto_seguro_safe_driver_gold`] Add Michael Jahrer's GPU Swap-Noise DAE+MLP alongside GBDT families for maximal Normalized Gini... |
 
 ---
 
@@ -75,9 +77,9 @@ flowchart LR
     SPLIT --> PRE["1. Preprocessing: median_impute, missing_indicators, oof_target_encoding"]
     PRE --> FEAT["2. Features: raw_passthrough"]
     FEAT --> OBJ["3. Objective: standard_task_loss"]
-    OBJ --> M0["4. Ensemble: CatBoost Symmetric (77%) + Multi-Seed Bagged GBDT (22%)"]
+    OBJ --> M0["4. Ensemble: CatBoost Symmetric (70%) + Multi-Seed Bagged GBDT (19%) + Swap-Noise DAE + Supervised MLP (10%)"]
     M0 --> POST["5. Post-Processing: clip_training_bounds"]
-    POST --> OUT["5-Fold OOF & Holdout (NORMALIZED_GINI = 0.27887)"]
+    POST --> OUT["5-Fold OOF & Holdout (NORMALIZED_GINI = 0.27923)"]
 ```
 
 | Deliverable | Role in Production Workflow |
